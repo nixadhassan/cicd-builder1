@@ -1,0 +1,39 @@
+# ── CI/CD Builder — docker-compose.yml ────────────────────────────────────────
+# Usage:
+#   docker compose up -d           # Start
+#   docker compose logs -f         # Follow logs
+#   docker compose down            # Stop
+
+version: "3.9"
+
+services:
+  cicd-builder:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: cicd-builder:latest
+    container_name: cicd-builder
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      # Persist build reports across restarts
+      - builds:/app/.builds
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.cicd.rule=Host(`cicd.yourdomain.com`)"
+      - "traefik.http.routers.cicd.entrypoints=websecure"
+      - "traefik.http.routers.cicd.tls.certresolver=letsencrypt"
+
+volumes:
+  builds:
+    driver: local

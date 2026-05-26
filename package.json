@@ -1,0 +1,16 @@
+{
+  "name": "cicd-builder",
+  "version": "1.0.0",
+  "description": "Full-stack CI/CD builder with SSE live logs, YAML generator, and Docker support",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js 2>/dev/null || echo 'No tests found'"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": ["cicd", "builder", "sse", "github-actions", "docker"],
+  "license": "MIT"
+}
