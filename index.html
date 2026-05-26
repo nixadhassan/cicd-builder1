@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CI/CD Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  /* ── Reset & base ─────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --border: #1e222b;
+    --border2: #2a2f3d;
+    --accent: #00e5a0;
+    --accent2: #0099ff;
+    --warn: #ffb800;
+    --danger: #ff4d6d;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --code: #94a3b8;
+    --glow: rgba(0,229,160,0.15);
+  }
+
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; }
+
+  body {
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0,229,160,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 90% 80%, rgba(0,153,255,0.05) 0%, transparent 50%);
+    min-height: 100vh;
+  }
+
+  /* ── Layout ───────────────────────────────────────────────── */
+  .shell {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto 1fr;
+    gap: 20px;
+  }
+
+  header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+    margin-bottom: 4px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 0 24px var(--glow);
+  }
+
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+  h1 span { color: var(--accent); }
+
+  .tagline { font-size: 13px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-left: auto; }
+
+  /* ── Cards ────────────────────────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border2) 30%, var(--border2) 70%, transparent);
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+  }
+
+  /* ── Form elements ────────────────────────────────────────── */
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-family: 'JetBrains Mono', monospace; }
+
+  input, select, textarea {
+    width: 100%;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    margin-bottom: 14px;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,229,160,0.1);
+  }
+
+  select option { background: #1a1e28; }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* ── Buttons ──────────────────────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: none;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #00c98a);
+    color: #000;
+    width: 100%;
+    justify-content: center;
+    margin-top: 8px;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,229,160,0.3); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 6px 14px;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-accent2 {
+    background: linear-gradient(135deg, var(--accent2), #0077cc);
+    color: #fff;
+    width: 100%;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .btn-accent2:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,153,255,0.3); }
+
+  /* ── Status badge ─────────────────────────────────────────── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-idle { background: rgba(100,116,139,0.15); color: var(--muted); border: 1px solid var(--border2); }
+  .badge-running { background: rgba(255,184,0,0.12); color: var(--warn); border: 1px solid rgba(255,184,0,0.3); }
+  .badge-success { background: rgba(0,229,160,0.12); color: var(--accent); border: 1px solid rgba(0,229,160,0.3); }
+  .badge-failed { background: rgba(255,77,109,0.12); color: var(--danger); border: 1px solid rgba(255,77,109,0.3); }
+  .badge-queued { background: rgba(0,153,255,0.12); color: var(--accent2); border: 1px solid rgba(0,153,255,0.3); }
+
+  .pulse { animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+
+  /* ── Log terminal ─────────────────────────────────────────── */
+  .terminal {
+    background: #070910;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .terminal-bar {
+    background: #0f1218;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .terminal-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+  }
+  .terminal-dot:nth-child(1) { background: #ff5f57; }
+  .terminal-dot:nth-child(2) { background: #febc2e; }
+  .terminal-dot:nth-child(3) { background: #28c840; }
+
+  .terminal-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: 8px;
+  }
+
+  .terminal-body {
+    padding: 16px;
+    height: 320px;
+    overflow-y: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--code);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border2) transparent;
+  }
+
+  .terminal-body::-webkit-scrollbar { width: 4px; }
+  .terminal-body::-webkit-scrollbar-track { background: transparent; }
+  .terminal-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .log-line { display: flex; gap: 12px; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .log-time { color: #3a4258; flex-shrink: 0; user-select: none; }
+  .log-msg { color: var(--code); word-break: break-all; }
+  .log-msg.step { color: var(--accent); }
+  .log-msg.check { color: #5eead4; }
+  .log-msg.error { color: var(--danger); }
+  .log-msg.done-ok { color: var(--accent); font-weight: 700; }
+  .log-msg.done-fail { color: var(--danger); font-weight: 700; }
+
+  .log-empty { color: #2a3048; font-style: italic; }
+
+  /* ── YAML output ──────────────────────────────────────────── */
+  .yaml-box {
+    background: #070910;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: #8b9eb5;
+    max-height: 360px;
+    overflow-y: auto;
+    white-space: pre;
+    tab-size: 2;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border2) transparent;
+  }
+
+  /* ── Job history ──────────────────────────────────────────── */
+  .job-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .job-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .job-row:hover { border-color: var(--border2); background: rgba(255,255,255,0.04); }
+  .job-row.active { border-color: var(--accent); background: rgba(0,229,160,0.04); }
+
+  .job-id { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); flex: 1; }
+  .job-repo { font-size: 13px; font-weight: 600; flex: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .job-time { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); }
+
+  /* ── Tabs ─────────────────────────────────────────────────── */
+  .tabs { display: flex; gap: 2px; margin-bottom: 16px; }
+  .tab {
+    padding: 7px 16px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.15s;
+    font-family: 'Syne', sans-serif;
+  }
+  .tab.active { background: rgba(0,229,160,0.12); color: var(--accent); }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* ── Progress bar ─────────────────────────────────────────── */
+  .progress-wrap { margin-bottom: 16px; }
+  .progress-label { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .progress-bar { height: 4px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 4px; transition: width 0.6s ease; }
+
+  /* ── Status strip ─────────────────────────────────────────── */
+  .status-strip {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  .status-strip .label { font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .status-strip .val { font-size: 13px; font-weight: 600; }
+  .status-strip .sep { color: var(--border2); }
+
+  /* ── Sections ─────────────────────────────────────────────── */
+  .section-full { grid-column: 1 / -1; }
+
+  /* ── Responsive ───────────────────────────────────────────── */
+  @media (max-width: 700px) {
+    .shell { grid-template-columns: 1fr; }
+    .section-full { grid-column: 1; }
+    header { flex-direction: column; align-items: flex-start; }
+    .tagline { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <h1>CI/CD <span>Builder</span></h1>
+    </div>
+    <div class="tagline">// localhost:3000 · SSE · GitHub Actions · Docker</div>
+  </header>
+
+  <!-- Status strip -->
+  <div class="status-strip section-full" id="statusStrip">
+    <span class="label">JOB</span>
+    <span class="val" id="stripJobId">—</span>
+    <span class="sep">|</span>
+    <span class="label">STATUS</span>
+    <span id="stripBadge"><span class="badge badge-idle">● idle</span></span>
+    <span class="sep">|</span>
+    <span class="label">REPO</span>
+    <span class="val" id="stripRepo">—</span>
+    <span class="sep">|</span>
+    <span class="label">RUNTIME</span>
+    <span class="val" id="stripRuntime">—</span>
+    <div style="margin-left:auto">
+      <button class="btn btn-ghost" id="copyJobId" onclick="copyJobId()" style="display:none">Copy ID</button>
+    </div>
+  </div>
+
+  <!-- LEFT: Build Config -->
+  <div class="card">
+    <div class="card-title"><span class="dot"></span> Build Configuration</div>
+
+    <div class="tabs" id="configTabs">
+      <button class="tab active" onclick="setTab('build')">Trigger Build</button>
+      <button class="tab" onclick="setTab('yaml')">Generate YAML</button>
+    </div>
+
+    <!-- Build form -->
+    <div id="buildForm">
+      <label>Repository URL</label>
+      <input id="repoUrl" type="text" placeholder="https://github.com/org/repo" value="https://github.com/example/my-app"/>
+
+      <label>Branch</label>
+      <input id="branch" type="text" placeholder="main" value="main"/>
+
+      <label>Runtime</label>
+      <select id="runtime">
+        <option value="node">Node.js</option>
+        <option value="python">Python</option>
+        <option value="go">Go</option>
+      </select>
+
+      <label>Environment Variables (one per line, KEY=value)</label>
+      <textarea id="envVars" placeholder="NODE_ENV=production&#10;DATABASE_URL=postgres://..."></textarea>
+
+      <div class="progress-wrap" id="progressWrap" style="display:none">
+        <div class="progress-label">
+          <span id="progressLabel">Building...</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+
+      <button class="btn btn-primary" id="buildBtn" onclick="triggerBuild()">⚡ Trigger Build</button>
+    </div>
+
+    <!-- YAML form -->
+    <div id="yamlForm" style="display:none">
+      <label>Repository</label>
+      <input id="yamlRepo" type="text" value="https://github.com/org/repo"/>
+
+      <label>Branch</label>
+      <input id="yamlBranch" type="text" value="main"/>
+
+      <label>Runtime</label>
+      <select id="yamlRuntime">
+        <option value="node">Node.js</option>
+        <option value="python">Python</option>
+        <option value="go">Go</option>
+      </select>
+
+      <label>Node.js Version (if applicable)</label>
+      <input id="yamlNodeVer" type="text" value="20"/>
+
+      <label>Container Registry Image</label>
+      <input id="yamlImage" type="text" value="ghcr.io/myorg/myapp"/>
+
+      <label>Secret Env Vars (comma-separated)</label>
+      <input id="yamlEnvVars" type="text" placeholder="DATABASE_URL,REDIS_URL,API_KEY"/>
+
+      <button class="btn btn-accent2" onclick="generateYaml()">📄 Generate YAML</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: Log Terminal -->
+  <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+    <div class="card-title"><span class="dot" style="background:var(--accent2);box-shadow:0 0 6px var(--accent2)"></span> Live Build Logs</div>
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="terminal-dot"></div>
+        <div class="terminal-dot"></div>
+        <div class="terminal-dot"></div>
+        <span class="terminal-title" id="termTitle">— waiting for build —</span>
+      </div>
+      <div class="terminal-body" id="logOutput">
+        <div class="log-line"><span class="log-msg log-empty">No active build. Trigger one to stream logs here.</span></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:auto">
+      <button class="btn btn-ghost" onclick="clearLogs()">Clear</button>
+      <button class="btn btn-ghost" id="scrollBtn" onclick="toggleAutoScroll()">Auto-scroll: ON</button>
+    </div>
+  </div>
+
+  <!-- Job History -->
+  <div class="card section-full">
+    <div class="card-title"><span class="dot" style="background:var(--warn);box-shadow:0 0 6px var(--warn)"></span> Job History</div>
+    <div class="job-list" id="jobList">
+      <div style="color:var(--muted);font-size:13px;font-family:'JetBrains Mono',monospace">No jobs yet.</div>
+    </div>
+  </div>
+
+  <!-- YAML Output -->
+  <div class="card section-full" id="yamlCard" style="display:none">
+    <div class="card-title">
+      <span class="dot" style="background:var(--accent2);box-shadow:0 0 6px var(--accent2)"></span> 
+      Generated GitHub Actions YAML
+      <button class="btn btn-ghost" style="margin-left:auto" onclick="copyYaml()">Copy YAML</button>
+      <button class="btn btn-ghost" onclick="downloadYaml()">Download</button>
+    </div>
+    <div class="yaml-box" id="yamlOutput"></div>
+  </div>
+
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+const API = window.location.origin; // same-origin; adjust if running separately
+let currentJobId = null;
+let currentEventSource = null;
+let autoScroll = true;
+let jobs = [];
+let progressStep = 0;
+const TOTAL_STEPS = 6;
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+function setTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', (i === 0 && tab === 'build') || (i === 1 && tab === 'yaml'));
+  });
+  document.getElementById('buildForm').style.display = tab === 'build' ? 'block' : 'none';
+  document.getElementById('yamlForm').style.display = tab === 'yaml' ? 'block' : 'none';
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function fmtTime(ts) {
+  return new Date(ts).toISOString().slice(11, 19);
+}
+
+function setBadge(status) {
+  const map = {
+    idle: '<span class="badge badge-idle">● idle</span>',
+    queued: '<span class="badge badge-queued">● queued</span>',
+    running: '<span class="badge badge-running pulse">▶ running</span>',
+    success: '<span class="badge badge-success">✓ success</span>',
+    failed: '<span class="badge badge-failed">✕ failed</span>',
+  };
+  document.getElementById('stripBadge').innerHTML = map[status] || map.idle;
+}
+
+function setProgress(step, label) {
+  const pct = Math.min(Math.round((step / TOTAL_STEPS) * 100), 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressLabel').textContent = label;
+}
+
+function appendLog(entry) {
+  const container = document.getElementById('logOutput');
+  
+  // Clear placeholder
+  const empty = container.querySelector('.log-empty');
+  if (empty) empty.closest('.log-line')?.remove();
+
+  const msg = entry.msg || '';
+  let cls = 'log-msg';
+  if (msg.startsWith('[step')) {
+    cls += ' step';
+    progressStep++;
+    setProgress(progressStep, msg.replace(/\[step \d+\/\d+\] /, ''));
+  } else if (msg.includes('✓')) cls += ' check';
+  else if (msg.includes('[error]')) cls += ' error';
+  else if (msg.includes('[done] Build success')) { cls += ' done-ok'; setProgress(TOTAL_STEPS, 'Complete'); }
+  else if (msg.includes('[done] Build failed')) cls += ' done-fail';
+
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  line.innerHTML = `<span class="log-time">${fmtTime(entry.t)}</span><span class="${cls}">${escHtml(msg)}</span>`;
+  container.appendChild(line);
+
+  if (autoScroll) container.scrollTop = container.scrollHeight;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function clearLogs() {
+  document.getElementById('logOutput').innerHTML = '<div class="log-line"><span class="log-msg log-empty">Cleared.</span></div>';
+  progressStep = 0;
+}
+
+function toggleAutoScroll() {
+  autoScroll = !autoScroll;
+  document.getElementById('scrollBtn').textContent = `Auto-scroll: ${autoScroll ? 'ON' : 'OFF'}`;
+}
+
+function copyJobId() {
+  navigator.clipboard?.writeText(currentJobId);
+}
+
+function addJobToHistory(job) {
+  jobs.unshift(job);
+  renderJobHistory();
+}
+
+function updateJobInHistory(jobId, updates) {
+  const j = jobs.find(j => j.jobId === jobId);
+  if (j) Object.assign(j, updates);
+  renderJobHistory();
+}
+
+function renderJobHistory() {
+  const list = document.getElementById('jobList');
+  if (!jobs.length) { list.innerHTML = '<div style="color:var(--muted);font-size:13px;font-family:\'JetBrains Mono\',monospace">No jobs yet.</div>'; return; }
+  list.innerHTML = jobs.map(j => `
+    <div class="job-row ${j.jobId === currentJobId ? 'active' : ''}" onclick="loadJob('${j.jobId}')">
+      <span class="job-id">#${j.jobId}</span>
+      <span class="job-repo">${escHtml(j.repo || '—')}</span>
+      <span id="badge-${j.jobId}">${badgeHtml(j.status)}</span>
+      <span class="job-time">${fmtTime(j.startedAt || Date.now())}</span>
+    </div>
+  `).join('');
+}
+
+function badgeHtml(status) {
+  const map = {
+    queued: '<span class="badge badge-queued">queued</span>',
+    running: '<span class="badge badge-running">running</span>',
+    success: '<span class="badge badge-success">success</span>',
+    failed: '<span class="badge badge-failed">failed</span>',
+  };
+  return map[status] || '<span class="badge badge-idle">idle</span>';
+}
+
+// ── Trigger Build ─────────────────────────────────────────────────────────────
+async function triggerBuild() {
+  const repo = document.getElementById('repoUrl').value.trim();
+  const branch = document.getElementById('branch').value.trim() || 'main';
+  const runtime = document.getElementById('runtime').value;
+  const rawEnv = document.getElementById('envVars').value.trim();
+
+  if (!repo) { alert('Repository URL is required.'); return; }
+
+  // Parse env vars
+  const envVars = {};
+  rawEnv.split('\n').filter(Boolean).forEach(line => {
+    const [k, ...v] = line.split('=');
+    if (k) envVars[k.trim()] = v.join('=').trim();
+  });
+
+  // Reset UI
+  clearLogs();
+  progressStep = 0;
+  document.getElementById('progressWrap').style.display = 'block';
+  setProgress(0, 'Starting...');
+  document.getElementById('buildBtn').disabled = true;
+  if (currentEventSource) currentEventSource.close();
+
+  try {
+    const res = await fetch(`${API}/api/build`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ repo, branch, runtime, envVars }),
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    currentJobId = data.jobId;
+
+    // Update UI
+    document.getElementById('stripJobId').textContent = '#' + data.jobId;
+    document.getElementById('stripRepo').textContent = repo;
+    document.getElementById('stripRuntime').textContent = runtime;
+    document.getElementById('termTitle').textContent = `job:${data.jobId} · ${repo}`;
+    document.getElementById('copyJobId').style.display = '';
+    setBadge('queued');
+
+    addJobToHistory({ jobId: data.jobId, repo, status: 'queued', startedAt: Date.now() });
+
+    // Subscribe to SSE stream
+    subscribeToLogs(data.jobId, data.logsUrl);
+
+  } catch (err) {
+    alert('Build request failed: ' + err.message);
+    document.getElementById('buildBtn').disabled = false;
+  }
+}
+
+// ── SSE Log Stream ────────────────────────────────────────────────────────────
+function subscribeToLogs(jobId, logsUrl) {
+  setBadge('running');
+  updateJobInHistory(jobId, { status: 'running' });
+
+  const es = new EventSource(`${API}${logsUrl}`);
+  currentEventSource = es;
+
+  es.onmessage = (e) => {
+    const entry = JSON.parse(e.data);
+
+    if (entry.msg === '__DONE__') {
+      const finalStatus = entry.status;
+      setBadge(finalStatus);
+      updateJobInHistory(jobId, { status: finalStatus });
+      document.getElementById('buildBtn').disabled = false;
+      if (finalStatus !== 'success') {
+        document.getElementById('progressLabel').textContent = 'Build failed';
+      }
+      es.close();
+      return;
+    }
+
+    appendLog(entry);
+  };
+
+  es.onerror = () => {
+    // Connection closed (normal after __DONE__)
+    es.close();
+    document.getElementById('buildBtn').disabled = false;
+  };
+}
+
+// ── Load historical job ───────────────────────────────────────────────────────
+async function loadJob(jobId) {
+  if (currentEventSource) currentEventSource.close();
+  clearLogs();
+  progressStep = 0;
+  currentJobId = jobId;
+  renderJobHistory();
+
+  try {
+    const res = await fetch(`${API}/api/status/${jobId}`);
+    const data = await res.json();
+    document.getElementById('stripJobId').textContent = '#' + jobId;
+    document.getElementById('stripRepo').textContent = data.repo || '—';
+    document.getElementById('stripRuntime').textContent = data.runtime || '—';
+    document.getElementById('termTitle').textContent = `job:${jobId}`;
+    document.getElementById('copyJobId').style.display = '';
+    setBadge(data.status);
+
+    // Re-subscribe to stream to get replay of logs
+    subscribeToLogs(jobId, `/api/logs/${jobId}`);
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// ── Generate YAML ─────────────────────────────────────────────────────────────
+async function generateYaml() {
+  const repo = document.getElementById('yamlRepo').value.trim();
+  const branch = document.getElementById('yamlBranch').value.trim() || 'main';
+  const runtime = document.getElementById('yamlRuntime').value;
+  const nodeVersion = document.getElementById('yamlNodeVer').value.trim() || '20';
+  const registryImage = document.getElementById('yamlImage').value.trim();
+  const envRaw = document.getElementById('yamlEnvVars').value.trim();
+  const envVars = envRaw ? envRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+  try {
+    const res = await fetch(`${API}/api/generate-yaml`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ repo, branch, runtime, nodeVersion, registryImage, envVars }),
+    });
+    const data = await res.json();
+    document.getElementById('yamlOutput').textContent = data.yaml;
+    document.getElementById('yamlCard').style.display = 'block';
+    document.getElementById('yamlCard').scrollIntoView({ behavior: 'smooth' });
+  } catch (err) {
+    alert('YAML generation failed: ' + err.message);
+  }
+}
+
+function copyYaml() {
+  const yaml = document.getElementById('yamlOutput').textContent;
+  navigator.clipboard?.writeText(yaml);
+}
+
+function downloadYaml() {
+  const yaml = document.getElementById('yamlOutput').textContent;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([yaml], { type: 'text/yaml' }));
+  a.download = 'ci-cd-pipeline.yml';
+  a.click();
+}
+</script>
+</body>
+</html>
